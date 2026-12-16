@@ -1,34 +1,52 @@
+import { Link, useLocation } from "react-router-dom";
 
 function Sidebar() {
+  const location = useLocation();
+  const isResults = location.pathname === "/results";
+
   return (
     <aside className="sidebar">
-      <div className="brand">
+      <Link to="/" className="brand">
         <span className="brand-icon">🌱</span>
         <h2>CropWise</h2>
-      </div>
+      </Link>
 
       <p className="sidebar-label">WORKSPACE</p>
 
       <nav className="sidebar-nav">
-        <a href="#home">
+        <Link to="/" className={!isResults ? "active-nav-link" : ""}>
           <span>🏠</span>
           Dashboard
-        </a>
+        </Link>
 
-        <a href="#analysis">
+        <Link to="/#analysis">
           <span>🌱</span>
           Field Analysis
-        </a>
+        </Link>
 
-        <a href="#results">
+        <Link
+          to="/results"
+          className={
+            isResults && location.hash !== "#analytics"
+              ? "active-nav-link"
+              : ""
+          }
+        >
           <span>🌾</span>
           Recommendations
-        </a>
+        </Link>
 
-        <a href="#analytics">
+        <Link
+          to="/results#analytics"
+          className={
+            isResults && location.hash === "#analytics"
+              ? "active-nav-link"
+              : ""
+          }
+        >
           <span>📊</span>
           Soil Analytics
-        </a>
+        </Link>
       </nav>
 
       <div className="sidebar-footer">
