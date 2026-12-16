@@ -41,3 +41,10 @@ img {
   background: #ccebd4;
   color: #17452f;
 }
+html {
+  scroll-behavior: smooth;
+}
+
+#analysis {
+  scroll-margin-top: 90px;
+}
