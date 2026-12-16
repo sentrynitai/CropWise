@@ -1,47 +1,95 @@
-from app.services.model_loader import load_model
-
-from app.core.config import ALLOWED_ORIGINS, APP_NAME, APP_VERSION
 
 import logging
+import os
 import time
 
-from app.core.logging_config import configure_logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from contextlib import asynccontextmanager
-from app.services.model_loader import load_model
+from app.core.config import (
+    ALLOWED_ORIGINS,
+    APP_NAME,
+    APP_VERSION,
+)
 
-from app.routes import prediction
-
+from app.core.logging_config import configure_logging
 from app.core.exception_handlers import register_exception_handlers
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+from app.services.model_loader import load_model
+from app.routes import prediction
 
-    load_model()
 
-    yield
-
+# Configure application logging
 configure_logging()
 
 logger = logging.getLogger("smart_crop.api")
 
+
+# Load the ML model once when FastAPI starts.
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    model_loaded = load_model()
+
+    if model_loaded:
+        logger.info("ML model loaded successfully at startup.")
+    else:
+        logger.warning("ML model could not be loaded at startup.")
+
+    yield
+
+    logger.info("CropWise API shutting down.")
+
+
+# Create FastAPI application
 app = FastAPI(
     title=APP_NAME,
     description="AI-powered crop recommendation system",
     version=APP_VERSION,
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
-@app.on_event("startup")
-def startup_event():
-    load_model()
 
+# Production and development CORS configuration.
+# Render's CORS_ORIGINS environment variable overrides
+# the default origins from app.core.config.
+
+environment_origins = os.getenv("CORS_ORIGINS")
+
+if environment_origins:
+    allowed_origins = [
+        origin.strip().rstrip("/")
+        for origin in environment_origins.split(",")
+        if origin.strip()
+    ]
+else:
+    allowed_origins = [
+        origin.strip().rstrip("/")
+        for origin in ALLOWED_ORIGINS
+        if origin.strip()
+    ]
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=[
+        "GET",
+        "POST",
+        "OPTIONS",
+    ],
+    allow_headers=["*"],
+)
+
+
+# Register standardized exception handlers.
 register_exception_handlers(app)
 
 
+# Request logging middleware.
 @app.middleware("http")
 async def log_requests(request, call_next):
 
@@ -59,7 +107,7 @@ async def log_requests(request, call_next):
             request.method,
             request.url.path,
             response.status_code,
-            duration
+            duration,
         )
 
         return response
@@ -68,46 +116,36 @@ async def log_requests(request, call_next):
         logger.exception(
             "Unexpected error: %s %s",
             request.method,
-            request.url.path
+            request.url.path,
         )
         raise
 
 
-# Frontend development URLs
-origins = [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://127.0.0.1:5500"
-]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
+# Root endpoint.
 @app.get("/")
 def home():
+
     return {
-        "message": "Smart Crop Recommendation API is running!"
+        "success": True,
+        "message": "Smart Crop Recommendation API is running!",
+        "version": APP_VERSION,
     }
 
 
+# Production health check.
 @app.get("/health")
 def health():
+
     return {
-        "status": "healthy"
+        "success": True,
+        "status": "healthy",
+        "message": "CropWise API is running.",
     }
 
 
+# Register prediction, model status and weather routes.
 app.include_router(
     prediction.router,
     prefix="/api/v1",
-    tags=["Crop Prediction"]
+    tags=["CropWise API"],
 )

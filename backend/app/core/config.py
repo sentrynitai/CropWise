@@ -2,29 +2,41 @@
 import os
 from pathlib import Path
 
-# Main application directory
+
+# ==========================================
+# PROJECT DIRECTORIES
+# ==========================================
+
 BASE_DIR = Path(__file__).resolve().parents[1]
 
-# ML model location
+
+# ==========================================
+# MACHINE LEARNING MODEL CONFIGURATION
+# ==========================================
+
 DEFAULT_MODEL_PATH = (
     BASE_DIR / "models" / "crop_model.joblib"
 )
 
 MODEL_PATH = Path(
     os.getenv("MODEL_PATH", str(DEFAULT_MODEL_PATH))
-)
+).expanduser().resolve()
 
-# Frontend allowed origins
+
+# ==========================================
+# CORS CONFIGURATION
+# ==========================================
+
 DEFAULT_ORIGINS = [
-    "http://localhost:3000",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:3000",
     "http://localhost:5500",
     "http://127.0.0.1:5500",
 ]
 
 ALLOWED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.getenv(
         "ALLOWED_ORIGINS",
         ",".join(DEFAULT_ORIGINS)
@@ -32,7 +44,15 @@ ALLOWED_ORIGINS = [
     if origin.strip()
 ]
 
-# Application settings
+
+# ==========================================
+# APPLICATION SETTINGS
+# ==========================================
+
 APP_NAME = "Smart Crop Recommendation API"
+
 APP_VERSION = "1.0.0"
-DEBUG = os.getenv("DEBUG", "false").lower() == "true"
+
+DEBUG = (
+    os.getenv("DEBUG", "false").lower() == "true"
+)
