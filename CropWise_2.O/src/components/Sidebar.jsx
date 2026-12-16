@@ -1,8 +1,42 @@
-import { Link, useLocation } from "react-router-dom";
+
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 
 function Sidebar() {
   const location = useLocation();
+  const navigate = useNavigate();
+
   const isResults = location.pathname === "/results";
+
+  // Scroll to Field Information when arriving at the dashboard with #analysis.
+  useEffect(() => {
+    if (location.pathname === "/" && location.hash === "#analysis") {
+      requestAnimationFrame(() => {
+        document.getElementById("analysis")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
+  }, [location.pathname, location.hash]);
+
+  // Handle clicks when already on the dashboard.
+  const handleFieldAnalysisClick = (event) => {
+    if (location.pathname === "/") {
+      event.preventDefault();
+
+      if (location.hash !== "#analysis") {
+        navigate("/#analysis");
+      }
+
+      requestAnimationFrame(() => {
+        document.getElementById("analysis")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
+  };
 
   return (
     <aside className="sidebar">
@@ -19,7 +53,10 @@ function Sidebar() {
           Dashboard
         </Link>
 
-        <Link to="/#analysis">
+        <Link
+          to="/#analysis"
+          onClick={handleFieldAnalysisClick}
+        >
           <span>🌱</span>
           Field Analysis
         </Link>
