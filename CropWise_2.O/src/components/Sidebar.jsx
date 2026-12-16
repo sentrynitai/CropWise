@@ -8,33 +8,58 @@ function Sidebar() {
 
   const isResults = location.pathname === "/results";
 
-  // Scroll to Field Information when arriving at the dashboard with #analysis.
+  // Scroll after the destination page has rendered.
   useEffect(() => {
-    if (location.pathname === "/" && location.hash === "#analysis") {
-      requestAnimationFrame(() => {
-        document.getElementById("analysis")?.scrollIntoView({
+    if (location.pathname !== "/") return;
+
+    const timer = window.setTimeout(() => {
+      if (location.hash === "#analysis") {
+        const section = document.getElementById("analysis");
+
+        section?.scrollIntoView({
           behavior: "smooth",
           block: "start",
         });
-      });
-    }
+      } else {
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth",
+        });
+      }
+    }, 150);
+
+    return () => window.clearTimeout(timer);
   }, [location.pathname, location.hash]);
 
-  // Handle clicks when already on the dashboard.
+  // Dashboard navigation
+  const handleDashboardClick = (event) => {
+    if (location.pathname === "/") {
+      event.preventDefault();
+
+      if (location.hash) {
+        navigate("/");
+      }
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  // Field Analysis navigation
   const handleFieldAnalysisClick = (event) => {
     if (location.pathname === "/") {
       event.preventDefault();
 
       if (location.hash !== "#analysis") {
         navigate("/#analysis");
-      }
-
-      requestAnimationFrame(() => {
+      } else {
         document.getElementById("analysis")?.scrollIntoView({
           behavior: "smooth",
           block: "start",
         });
-      });
+      }
     }
   };
 
@@ -48,19 +73,35 @@ function Sidebar() {
       <p className="sidebar-label">WORKSPACE</p>
 
       <nav className="sidebar-nav">
-        <Link to="/" className={!isResults ? "active-nav-link" : ""}>
+        {/* Dashboard */}
+        <Link
+          to="/"
+          onClick={handleDashboardClick}
+          className={
+            !isResults && !location.hash
+              ? "active-nav-link"
+              : ""
+          }
+        >
           <span>🏠</span>
           Dashboard
         </Link>
 
+        {/* Field Analysis */}
         <Link
           to="/#analysis"
           onClick={handleFieldAnalysisClick}
+          className={
+            !isResults && location.hash === "#analysis"
+              ? "active-nav-link"
+              : ""
+          }
         >
           <span>🌱</span>
           Field Analysis
         </Link>
 
+        {/* Recommendations */}
         <Link
           to="/results"
           className={
@@ -73,6 +114,7 @@ function Sidebar() {
           Recommendations
         </Link>
 
+        {/* Soil Analytics */}
         <Link
           to="/results#analytics"
           className={
